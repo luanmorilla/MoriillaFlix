@@ -1,8 +1,8 @@
 // ============================================================
-// /api/openai.js — IA SUPREMA 4.1 (Emocional + Contextual + Ultra Rápida)
+// /api/openai.js — IA com Google Gemini (GRATUITO) + fallback local
+// Sem OpenAI. Funciona 100% sem nenhuma API key via heurística.
+// Pegar chave Gemini GRÁTIS: aistudio.google.com → Get API Key
 // ============================================================
-
-import OpenAI from "openai";
 
 const cache = new Map();
 
@@ -11,88 +11,101 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.status(200).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido" });
+  if (req.method !== "POST")
+    return res.status(405).json({ error: "Método não permitido" });
 
   try {
     const { prompt } = req.body;
-
-    if (!process.env.OPENAI_API_KEY)
-      return res.status(500).json({ error: "⚠️ OPENAI_API_KEY não configurada." });
     if (!prompt || typeof prompt !== "string" || prompt.trim().length < 2)
       return res.status(400).json({ error: "Prompt inválido." });
 
     const cleanPrompt = prompt.trim().toLowerCase();
-    if (cache.has(cleanPrompt)) {
+
+    if (cache.has(cleanPrompt))
       return res.status(200).json({ result: cache.get(cleanPrompt), cached: true });
-    }
 
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    let result = null;
 
-    const systemPrompt = `
-Você é o cérebro emocional e semântico do MorillaFlix.
-Seu trabalho é entender o humor, desejo ou gênero mencionado e retornar no formato:
-"Gênero1,Gênero2,...|Filme" ou "|Série"
+    // Tenta Gemini se tiver key
+    const GEMINI_KEY = process.env.GEMINI_API_KEY;
+    if (GEMINI_KEY) result = await askGemini(cleanPrompt, GEMINI_KEY);
 
-Regras:
-- Não use explicações ou frases extras.
-- Gêneros válidos: Ação, Aventura, Comédia, Drama, Romance, Terror, Thriller, Ficção científica, Mistério, Fantasia, Família, Animação, Crime, Documentário.
-- Máximo 3 gêneros.
-- Se o usuário mencionar "série" → "|Série".
-- Se não mencionar, use "|Filme".
-- Priorize conteúdos recentes (2018+) e de boa avaliação.
-
-Associações de humor:
-triste → Comédia,Romance|Filme  
-feliz → Ação,Aventura|Filme  
-entediado → Fantasia,Comédia|Filme  
-assustado → Terror,Thriller|Filme  
-romântico → Romance,Drama|Filme  
-pensativo → Mistério,Drama|Filme  
-familia → Família,Animação|Filme  
-futuro → Ficção científica,Ação|Filme  
-vingança → Ação,Crime,Thriller|Filme  
-história → Drama,Documentário|Filme
-`;
-
-    const response = await client.chat.completions.create({
-      model: "gpt-4o-mini",
-      temperature: 0.2,
-      max_tokens: 60,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: cleanPrompt },
-      ],
-    });
-
-    const message = response?.choices?.[0]?.message?.content?.trim() || "";
-    const isValid = /^[A-Za-zÀ-ÿ, ]+\|(Filme|Série)$/.test(message);
-    const result = isValid ? message : detectBasicGenre(cleanPrompt);
+    // Fallback local sempre funciona
+    if (!result) result = heuristicParse(cleanPrompt);
 
     cache.set(cleanPrompt, result);
-    setTimeout(() => cache.delete(cleanPrompt), 600000);
+    setTimeout(() => cache.delete(cleanPrompt), 600_000);
 
     return res.status(200).json({ result });
   } catch (error) {
-    console.error("❌ Erro na API OpenAI:", error);
-    return res.status(500).json({ error: "Erro interno da IA" });
+    console.error("Erro IA:", error);
+    const fallback = heuristicParse((req.body?.prompt || "").toLowerCase());
+    return res.status(200).json({ result: fallback, fallback: true });
   }
 }
 
-function detectBasicGenre(text = "") {
-  const t = text.toLowerCase();
-  const patterns = [
-    [/triste|chateado/, "Comédia,Romance|Filme"],
-    [/feliz|animado/, "Ação,Aventura|Filme"],
-    [/entediado|sem nada/, "Fantasia,Comédia|Filme"],
-    [/medo|assustado/, "Terror,Thriller|Filme"],
-    [/romântico|apaixonado/, "Romance,Drama|Filme"],
-    [/pensativo|curioso/, "Mistério,Drama|Filme"],
-    [/família|criança/, "Família,Animação|Filme"],
-    [/futuro|robô/, "Ficção científica,Ação|Filme"],
-    [/vingança|violento/, "Ação,Crime,Thriller|Filme"],
-    [/história|baseado/, "Drama,Documentário|Filme"],
-    [/série/, "Drama|Série"],
+async function askGemini(prompt, apiKey) {
+  const instruction = `Você é o cérebro do MorillaFlix. Interprete o humor/gênero e responda APENAS no formato "Gênero1,Gênero2|Tipo" onde Tipo é Filme ou Série. Sem explicações. Gêneros: Ação, Aventura, Comédia, Drama, Romance, Terror, Thriller, Ficção científica, Mistério, Fantasia, Animação, Crime, Família. Máximo 3 gêneros. Exemplos: "triste"→"Drama,Romance|Filme", "terror"→"Terror,Thriller|Filme", "serie crime"→"Crime,Thriller|Série"`;
+
+  const body = {
+    contents: [{ parts: [{ text: `${instruction}\n\nEntrada: "${prompt}"` }] }],
+    generationConfig: { temperature: 0.1, maxOutputTokens: 50 },
+  };
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!r.ok) throw new Error(`Gemini HTTP ${r.status}`);
+    const data = await r.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+    return /^[A-Za-zÀ-ÿ, ]+\|(Filme|Série)$/.test(text) ? text : null;
+  } catch (e) {
+    clearTimeout(timeout);
+    console.warn("Gemini falhou:", e.message);
+    return null;
+  }
+}
+
+function heuristicParse(text) {
+  const t = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const isSerie = ["serie", "show", "episodio", "temporada"].some(k => t.includes(k));
+  const tipo = isSerie ? "Série" : "Filme";
+
+  // Ordem importa: mais específico primeiro
+  const rules = [
+    // Humor / emoção
+    { keys: ["comedia", "animado", "diversao", "divertido", "feliz", "alegre", "engracado", "rir"], genres: "Comédia,Aventura" },
+    { keys: ["triste", "chorar", "melancolico", "deprimido", "saudade", "emocionar"], genres: "Drama,Romance" },
+    { keys: ["romantico", "romance", "amor", "apaixonado", "namorada", "namoro", "casal", "beijo"], genres: "Romance,Drama" },
+    { keys: ["medo", "terror", "horror", "assustar", "susto", "apavorado", "arrepiar"], genres: "Terror,Thriller" },
+    { keys: ["entediado", "entediada", "tedio", "chato", "sem nada", "rotina"], genres: "Ação,Ficção científica,Aventura" },
+    { keys: ["suspense", "misterio", "policial", "detetive", "investigacao", "crime"], genres: "Mistério,Crime,Thriller" },
+    { keys: ["aventura", "explorar", "exploracao", "adrenalina", "epico"], genres: "Aventura,Fantasia,Ação" },
+    // Gênero direto
+    { keys: ["acao", "luta", "explosao", "heroi", "super-heroi"], genres: "Ação,Aventura" },
+    { keys: ["ficcao", "futuro", "espaco", "alien", "robo", "cyber", "tecnologia"], genres: "Ficção científica,Ação" },
+    { keys: ["fantasia", "magia", "magico", "dragao", "elfo"], genres: "Fantasia,Aventura" },
+    { keys: ["animacao", "disney", "pixar", "cartoon", "desenho"], genres: "Animação,Aventura" },
+    { keys: ["familia", "crianca", "filhos", "infantil", "kids"], genres: "Família,Animação" },
+    { keys: ["thriller", "tenso", "tensao"], genres: "Thriller,Mistério" },
+    { keys: ["drama"], genres: "Drama" },
+    { keys: ["documentario", "real", "baseado em fatos"], genres: "Documentário,Drama" },
+    { keys: ["guerra", "batalha", "historico", "medieval"], genres: "Drama,Ação" },
+    { keys: ["mafia", "gangster", "bandido", "assassino"], genres: "Crime,Thriller,Ação" },
   ];
-  for (const [regex, out] of patterns) if (regex.test(t)) return out;
-  return "Ação,Drama|Filme";
+
+  for (const rule of rules) {
+    if (rule.keys.some(k => t.includes(k))) return `${rule.genres}|${tipo}`;
+  }
+
+  return `Ação,Drama|${tipo}`;
 }

@@ -408,27 +408,84 @@ function setupNav() {
 }
 
 // ===== HUMOR (mood buttons) =====
-function setupMoodButtons() {
-  const moodMap = {
-    animado: 'Comédia, Aventura animado e divertido',
-    triste: 'Drama, Romance para refletir',
-    assustado: 'Terror, Suspense para arrepiar',
-    romântico: 'Romance, Drama de amor',
-    entediado: 'Ação, Ficção Científica para sair da rotina',
-    aventura: 'Aventura, Ficção Científica exploração',
-    suspense: 'Mistério, Crime suspense e detetive'
-  };
+// Mapeamento preciso: cada mood → query exata para heurística local
+const MOOD_CONFIG = {
+  animado:   { query: 'comedia animado diversao feliz',   label: '🎉 Para animar o seu dia',        genres: 'Comédia,Aventura|Filme' },
+  triste:    { query: 'triste drama romantico saudade',   label: '💔 Para se emocionar de verdade',  genres: 'Drama,Romance|Filme' },
+  assustado: { query: 'terror medo horror susto',         label: '👻 Noite de terror garantida',     genres: 'Terror,Thriller|Filme' },
+  romântico: { query: 'romantico amor romance casal',     label: '💕 Filmes para apaixonar',         genres: 'Romance,Drama|Filme' },
+  entediado: { query: 'acao aventura entediado ficcao',   label: '🚀 Saia da rotina agora',          genres: 'Ação,Ficção científica|Filme' },
+  aventura:  { query: 'aventura exploracao fantasia acao', label: '🗺️ Aventuras épicas te esperam',   genres: 'Aventura,Fantasia|Filme' },
+  suspense:  { query: 'suspense misterio crime detetive', label: '🔍 Reviravoltas e mistérios',      genres: 'Mistério,Crime,Thriller|Filme' },
+};
 
+function setupMoodButtons() {
   const buttons = document.querySelectorAll('[data-mood]');
   buttons.forEach(btn => {
     btn.addEventListener('click', () => {
       const mood = btn.dataset.mood;
-      buttons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+      const config = MOOD_CONFIG[mood];
+      if (!config) return;
+
+      // Visual: marca botão ativo
+      buttons.forEach(b => {
+        b.setAttribute('aria-pressed', 'false');
+        b.style.background = '';
+        b.style.borderColor = '';
+        b.style.color = '';
+      });
       btn.setAttribute('aria-pressed', 'true');
+      btn.style.background = 'linear-gradient(135deg, var(--red-hot), var(--red))';
+      btn.style.borderColor = 'transparent';
+      btn.style.color = '#fff';
+
       searchInput.value = '';
-      search(moodMap[mood] || mood);
+      // Passa direto o resultado da heurística para evitar desvio da IA
+      searchWithGenres(config.genres, config.label, mood);
     });
   });
+}
+
+// Busca direta por gêneros (bypassa IA, garante resultado correto)
+async function searchWithGenres(genresStr, label, mood) {
+  resultsContainer.innerHTML = `
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <span class="loading-text">${MOOD_CONFIG[mood]?.label || 'Buscando…'}</span>
+    </div>`;
+  resultsTitle.textContent = '⏳ Carregando…';
+
+  const [gRaw, tRaw] = genresStr.split('|');
+  const generos = gRaw.split(',').map(g => g.trim());
+  const type = tRaw?.trim() === 'Série' ? 'tv' : 'movie';
+  currentType = type;
+
+  let all = [];
+  for (const g of generos) {
+    const gid = movieGenresNorm[normalize(g)] || tvGenresNorm[normalize(g)];
+    if (!gid) continue;
+    const items = await fetchByGenre(type, gid);
+    all.push(...items);
+  }
+
+  const unique = [...new Map(all.map(i => [i.id, i])).values()]
+    .sort((a, b) => b.vote_average - a.vote_average);
+
+  resultsContainer.innerHTML = '';
+  if (!unique.length) {
+    resultsTitle.textContent = label;
+    resultsContainer.innerHTML = `
+      <div class="empty-state">
+        <span class="emoji">😕</span>
+        <h4>Nenhum resultado encontrado</h4>
+        <p>Tente outro humor ou use "Surpreenda-me".</p>
+      </div>`;
+    return;
+  }
+
+  unique.forEach(it => resultsContainer.appendChild(createCard(it, type)));
+  resultsTitle.textContent = `${label} (${unique.length} títulos)`;
+  resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ===== AVALIAÇÕES =====
