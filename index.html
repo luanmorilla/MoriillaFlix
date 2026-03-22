@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MorillaFlix — IA de Filmes</title>
+
+  <!-- SEO -->
+  <meta name="description" content="MorillaFlix: encontre o filme perfeito com ajuda da Inteligência Artificial. Descubra por humor, gênero ou emoção — gratuito e intuitivo!" />
+  <meta name="theme-color" content="#e8001a" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="MorillaFlix — IA de Filmes" />
+  <meta property="og:description" content="Recomendações personalizadas de filmes e séries com Inteligência Artificial." />
+  <meta property="og:type" content="website" />
+
+  <!-- Favicon -->
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/5977/5977590.png" />
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Preconnects -->
+  <link rel="preconnect" href="https://www.gstatic.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://image.tmdb.org" />
+</head>
+
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header id="main-header" role="banner">
+    <a href="#inicio" class="logo" aria-label="MorillaFlix — Início">
+      <span class="gorilla" aria-hidden="true">🦍</span>
+      <span class="logo-text">MORILLALFLIX</span>
+    </a>
+
+    <nav class="navbar" aria-label="Navegação principal">
+      <ul>
+        <li><a href="#inicio" data-nav="inicio" class="active">Início</a></li>
+        <li><a href="#generos" data-nav="generos">Gêneros</a></li>
+        <li><a href="#favoritos" data-nav="favoritos">Favoritos</a></li>
+        <li><a href="#sobre" data-nav="sobre">Sobre</a></li>
+        <li><a href="#avaliacoes" data-nav="avaliacoes">Avaliações</a></li>
+        <li><button id="logout-btn" aria-label="Sair da conta">Sair</button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== HERO (Banner animado) ===== -->
+  <section class="hero" id="inicio" aria-label="Filme em destaque" role="img"></section>
+
+  <!-- ===== HERO INFO ===== -->
+  <section class="hero-info" aria-label="Informações do destaque">
+    <div class="hero-content">
+      <h2 id="hero-title">Descobrindo seu próximo filme…</h2>
+      <p id="hero-description">A IA do MorillaFlix analisa seu humor e te entrega recomendações certeiras 🎬</p>
+      <div class="hero-actions">
+        <a id="hero-watch-btn" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">
+          ▶ Assistir agora
+        </a>
+        <button id="hero-trailer-btn" class="btn btn-outline">
+          🎥 Ver Trailer
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HUMOR ===== -->
+  <section class="mood-section" aria-label="Filtro por humor">
+    <h3>🎯 Como você está se sentindo?</h3>
+    <p>Clique no seu estado de espírito e a IA cuida do resto</p>
+    <div class="mood-buttons" role="group" aria-label="Estados de espírito">
+      <button data-mood="animado" aria-pressed="false">😎 Animado</button>
+      <button data-mood="triste" aria-pressed="false">😢 Triste</button>
+      <button data-mood="assustado" aria-pressed="false">😱 Terror</button>
+      <button data-mood="romântico" aria-pressed="false">😍 Romântico</button>
+      <button data-mood="entediado" aria-pressed="false">🥱 Entediado</button>
+      <button data-mood="aventura" aria-pressed="false">🚀 Aventura</button>
+      <button data-mood="suspense" aria-pressed="false">🔍 Suspense</button>
+    </div>
+  </section>
+
+  <!-- ===== PESQUISA ===== -->
+  <section class="search-section" aria-label="Pesquisa de filmes">
+    <div class="search-wrapper" role="search">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Gênero, humor ou tipo de filme…"
+        aria-label="Buscar filmes e séries"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="search-button" aria-label="Buscar">Buscar</button>
+    </div>
+    <div class="buttons">
+      <button id="surprise-button" class="btn btn-secondary">🎲 Surpreenda-me</button>
+    </div>
+  </section>
+
+  <!-- ===== GÊNEROS ===== -->
+  <section id="generos" class="generos-section" aria-label="Todos os gêneros">
+    <h3>🎭 Todos os Gêneros</h3>
+    <div id="generos-container" class="generos-container" role="list"></div>
+  </section>
+
+  <!-- ===== RESULTADOS ===== -->
+  <section class="results-section" aria-label="Resultados de filmes" aria-live="polite">
+    <h3 id="results-title">🔥 Top do momento</h3>
+    <div id="results" class="results-grid"></div>
+  </section>
+
+  <!-- ===== SOBRE ===== -->
+  <section id="sobre" class="sobre-section" aria-label="Sobre o MorillaFlix">
+    <h3>📽️ Sobre o MorillaFlix</h3>
+    <p>
+      O MorillaFlix usa Inteligência Artificial para entender seu humor e pedidos,
+      transformando isso em recomendações certeiras da base de dados da TMDb.
+    </p>
+    <p>
+      Buscamos filmes com nota acima de 7.2, lançados a partir de 2018 — apenas
+      o que realmente vale o seu tempo.
+    </p>
+    <p>Criado com ❤️ para quem ama cinema de verdade.</p>
+  </section>
+
+  <!-- ===== AVALIAÇÕES ===== -->
+  <section id="avaliacoes" class="avaliacoes-section" aria-label="Avaliações dos usuários">
+    <h3>⭐ Avaliações dos Usuários</h3>
+
+    <div class="avaliacao-form" role="form" aria-label="Formulário de avaliação">
+      <div class="star-rating" id="star-rating" role="radiogroup" aria-label="Selecione uma nota">
+        <span data-value="1" role="radio" aria-label="1 estrela" tabindex="0">★</span>
+        <span data-value="2" role="radio" aria-label="2 estrelas" tabindex="0">★</span>
+        <span data-value="3" role="radio" aria-label="3 estrelas" tabindex="0">★</span>
+        <span data-value="4" role="radio" aria-label="4 estrelas" tabindex="0">★</span>
+        <span data-value="5" role="radio" aria-label="5 estrelas" tabindex="0">★</span>
+      </div>
+
+      <textarea
+        id="comentario"
+        placeholder="Compartilhe sua experiência com o MorillaFlix…"
+        maxlength="300"
+        aria-label="Seu comentário"
+        rows="4"
+      ></textarea>
+
+      <button id="enviar-avaliacao" class="btn btn-primary">
+        Enviar Avaliação
+      </button>
+    </div>
+
+    <div class="avaliacoes-lista" id="avaliacoes-lista" aria-live="polite"></div>
+  </section>
+
+  <!-- ===== MODAL TRAILER ===== -->
+  <div id="trailer-modal" class="trailer-modal" role="dialog" aria-label="Trailer" aria-hidden="true">
+    <div class="trailer-content">
+      <button id="close-modal" class="close-btn" aria-label="Fechar trailer">×</button>
+      <iframe
+        id="trailer-video"
+        frameborder="0"
+        allowfullscreen
+        allow="autoplay; encrypted-media"
+        loading="lazy"
+        title="Trailer do filme"
+      ></iframe>
+    </div>
+  </div>
+
+  <!-- ===== BACK TO TOP ===== -->
+  <button id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
+
+  <!-- ===== FOOTER ===== -->
+  <footer role="contentinfo">
+    <p>© 2025 <strong>MorillaFlix</strong> — A IA que entende seu gosto cinematográfico 🎬</p>
+  </footer>
+
+  <!-- ===== FIREBASE AUTH ===== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBi5Uf5AmYUcWWvp3hSLceF6n-uePsQnNE",
+      authDomain: "morillaflix.firebaseapp.com",
+      projectId: "morillaflix",
+      storageBucket: "morillaflix.firebasestorage.app",
+      messagingSenderId: "697146608299",
+      appId: "1:697146608299:web:4c22f0ec4fb744d4cd05ee",
+      measurementId: "G-Z4PF8WJE48"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // 🔒 Proteção de rota
+    onAuthStateChanged(auth, (user) => {
+      if (!user) location.replace("login.html");
+    });
+
+    // 🔓 Logout
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await signOut(auth);
+      location.replace("login.html");
+    });
+
+    // 📜 Header fixo com blur ao scroll
+    const header = document.getElementById("main-header");
+    let lastScroll = 0;
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      if (y > 30) header.classList.add("scrolled");
+      else header.classList.remove("scrolled");
+      lastScroll = y;
+    }, { passive: true });
+  </script>
+
+  <!-- ===== APP SCRIPT ===== -->
+  <script type="module" src="script.js"></script>
+</body>
+</html>

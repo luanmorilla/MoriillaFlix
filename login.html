@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrar | MorillaFlix</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red: #e8001a;
+      --red-hot: #ff2d3f;
+      --red-deep: #9e0012;
+      --gold: #f5c518;
+      --bg: #080808;
+      --surface: rgba(14,14,18,0.92);
+      --surface-2: rgba(22,22,28,0.7);
+      --text: #f2f2f2;
+      --text-muted: #8a8f9a;
+      --border: rgba(255,255,255,0.08);
+      --border-strong: rgba(255,255,255,0.14);
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 16px; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ===== CANVAS BACKGROUND ===== */
+    canvas#bg {
+      position: fixed;
+      inset: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+    }
+
+    /* ===== BG PHOTO ===== */
+    .bg-photo {
+      position: fixed;
+      inset: 0;
+      background: url('https://image.tmdb.org/t/p/original/3jcbDmRFiQ83drXNOvRDeKHxS0C.jpg') center/cover no-repeat;
+      filter: blur(28px) brightness(0.2) saturate(0.6);
+      transform: scale(1.15);
+      z-index: 1;
+    }
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(8,8,8,0.92) 0%,
+        rgba(80,0,10,0.3) 50%,
+        rgba(8,8,8,0.92) 100%
+      );
+      z-index: 2;
+    }
+
+    /* ===== CONTAINER ===== */
+    .login-container {
+      position: relative;
+      z-index: 10;
+      width: min(440px, 92vw);
+      background: var(--surface);
+      backdrop-filter: blur(20px) saturate(1.5);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 48px 40px 40px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04) inset,
+        0 32px 80px rgba(0,0,0,0.8),
+        0 0 60px rgba(232,0,26,0.12);
+      animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(32px) scale(0.97); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* ===== LOGO ===== */
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.8rem;
+      letter-spacing: 5px;
+      text-align: center;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--red-hot), var(--red), #ff8080);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: pulse-glow 3s ease-in-out infinite;
+    }
+    .logo-sub {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      margin-bottom: 36px;
+      letter-spacing: 0.3px;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { filter: drop-shadow(0 0 8px rgba(232,0,26,0.3)); }
+      50%       { filter: drop-shadow(0 0 20px rgba(232,0,26,0.6)); }
+    }
+
+    /* ===== DIVISOR ===== */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ===== INPUT ===== */
+    .input-group {
+      margin-bottom: 14px;
+      position: relative;
+    }
+    .input-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      font-size: 0.95rem;
+      z-index: 1;
+      opacity: 0.6;
+    }
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px 12px 42px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(232,0,26,0.15);
+    }
+    input::placeholder { color: #444; }
+
+    /* ===== BOTÕES ===== */
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 999px;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.23, 1, 0.32, 1);
+      letter-spacing: 0.2px;
+    }
+    button:active { transform: scale(0.97); }
+
+    #signin {
+      background: linear-gradient(135deg, var(--red-hot) 0%, var(--red) 60%, var(--red-deep) 100%);
+      color: #fff;
+      box-shadow: 0 4px 24px rgba(232,0,26,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+      margin-bottom: 10px;
+    }
+    #signin:hover {
+      box-shadow: 0 8px 32px rgba(232,0,26,0.6);
+      transform: translateY(-2px);
+    }
+
+    #signup {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+    #signup:hover {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.25);
+    }
+
+    .google-btn {
+      background: #fff;
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-weight: 600;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    }
+    .google-btn:hover { filter: brightness(0.93); transform: translateY(-1px); }
+    .google-btn img { width: 20px; height: 20px; }
+
+    /* ===== LINKS ===== */
+    .form-link {
+      text-align: center;
+      color: var(--text-muted);
+      margin-top: 18px;
+      font-size: 0.88rem;
+    }
+    .form-link a {
+      color: var(--red-hot);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .form-link a:hover { color: var(--red); text-decoration: underline; }
+
+    /* ===== STATUS / ERRO ===== */
+    #status {
+      min-height: 20px;
+      text-align: center;
+      color: #ff6b6b;
+      font-size: 0.88rem;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255,0,0,0.06);
+      display: none;
+    }
+    #status.visible { display: block; animation: shake 0.4s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* ===== WELCOME OVERLAY ===== */
+    #welcome {
+      position: fixed;
+      inset: 0;
+      background: rgba(8,8,8,0.96);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+      backdrop-filter: blur(16px);
+      text-align: center;
+      gap: 12px;
+    }
+    #welcome.active { opacity: 1; pointer-events: all; }
+    #welcome .welcome-emoji { font-size: 4rem; animation: popIn 0.5s cubic-bezier(0.23, 1, 0.32, 1); }
+    #welcome .welcome-text { font-size: 1.1rem; color: var(--text-muted); }
+    #welcome .welcome-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 3.5rem;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, var(--red-hot), var(--red), #ff8080);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
+    /* ===== LOADING SPINNER NO BOTÃO ===== */
+    .btn-loading { opacity: 0.7; pointer-events: none; }
+    .btn-loading::after { content: ' …'; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 480px) {
+      .login-container { padding: 36px 24px 32px; }
+      .logo { font-size: 2.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Background -->
+  <canvas id="bg"></canvas>
+  <div class="bg-photo" aria-hidden="true"></div>
+  <div class="bg-overlay" aria-hidden="true"></div>
+
+  <!-- Login Card -->
+  <main class="login-container" role="main">
+    <div class="logo" aria-label="MorillaFlix">🦍 MORILLALFLIX</div>
+    <p class="logo-sub">Descubra seu próximo filme favorito com IA 🎬</p>
+
+    <!-- Google -->
+    <button id="google" class="google-btn" aria-label="Entrar com Google">
+      <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" loading="lazy" />
+      Continuar com Google
+    </button>
+
+    <div class="divider">ou entre com e-mail</div>
+
+    <!-- E-mail -->
+    <div class="input-group">
+      <label for="email">E-mail</label>
+      <div class="input-wrapper">
+        <span class="input-icon" aria-hidden="true">📧</span>
+        <input type="email" id="email" placeholder="seu@email.com" autocomplete="email" required />
+      </div>
+    </div>
+
+    <!-- Senha -->
+    <div class="input-group">
+      <label for="password">Senha</label>
+      <div class="input-wrapper">
+        <span class="input-icon" aria-hidden="true">🔒</span>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required />
+      </div>
+    </div>
+
+    <!-- Botões -->
+    <button id="signin">Entrar</button>
+    <button id="signup">Criar conta grátis</button>
+
+    <div id="status" role="alert" aria-live="assertive"></div>
+
+    <p class="form-link">
+      <a href="#" id="reset">Esqueci minha senha</a>
+    </p>
+  </main>
+
+  <!-- Welcome Overlay -->
+  <div id="welcome" aria-live="polite" aria-hidden="true">
+    <span class="welcome-emoji">🎬</span>
+    <p class="welcome-text">Bem-vindo(a) de volta,</p>
+    <span class="welcome-name" id="user-name">Cinéfilo</span>
+  </div>
+
+  <!-- Partículas -->
+  <script>
+    const canvas = document.getElementById('bg');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resize() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 1.5 + 0.3;
+        this.speedX = (Math.random() - 0.5) * 0.6;
+        this.speedY = (Math.random() - 0.5) * 0.6;
+        this.alpha = Math.random() * 0.5 + 0.1;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(232, 0, 26, ${this.alpha})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+
+  <!-- Firebase Auth -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      signInWithPopup,
+      GoogleAuthProvider,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { firebaseConfig } from './firebase-config.js';
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    const el = id => document.getElementById(id);
+    const statusEl = el('status');
+
+    function showError(msg) {
+      statusEl.textContent = msg;
+      statusEl.classList.add('visible');
+      setTimeout(() => statusEl.classList.remove('visible'), 5000);
+    }
+    function clearError() {
+      statusEl.textContent = '';
+      statusEl.classList.remove('visible');
+    }
+
+    async function showWelcome(name) {
+      el('user-name').textContent = name || 'Cinéfilo';
+      const welcome = el('welcome');
+      welcome.classList.add('active');
+      welcome.setAttribute('aria-hidden', 'false');
+      await new Promise(r => setTimeout(r, 2200));
+      welcome.classList.remove('active');
+      setTimeout(() => location.replace('index.html'), 500);
+    }
+
+    function setLoading(btn, loading) {
+      btn.classList.toggle('btn-loading', loading);
+      btn.disabled = loading;
+    }
+
+    async function handleAuth(promise) {
+      const btn = el('signin');
+      setLoading(btn, true);
+      clearError();
+      try {
+        const cred = await promise;
+        const name = cred.user.displayName || cred.user.email.split('@')[0];
+        await showWelcome(name);
+      } catch (e) {
+        showError(mapError(e));
+      } finally {
+        setLoading(btn, false);
+      }
+    }
+
+    // Entrar
+    el('signin').addEventListener('click', () => {
+      const email = el('email').value.trim();
+      const password = el('password').value;
+      if (!email || !password) { showError('Preencha e-mail e senha.'); return; }
+      handleAuth(signInWithEmailAndPassword(auth, email, password));
+    });
+
+    // Criar conta
+    el('signup').addEventListener('click', () => {
+      const email = el('email').value.trim();
+      const password = el('password').value;
+      if (!email || !password) { showError('Preencha e-mail e senha.'); return; }
+      if (password.length < 6) { showError('A senha deve ter pelo menos 6 caracteres.'); return; }
+      handleAuth(createUserWithEmailAndPassword(auth, email, password));
+    });
+
+    // Google
+    el('google').addEventListener('click', () => {
+      handleAuth(signInWithPopup(auth, provider));
+    });
+
+    // Recuperar senha
+    el('reset').addEventListener('click', async e => {
+      e.preventDefault();
+      const email = el('email').value.trim();
+      if (!email) { showError('Digite seu e-mail para recuperar a senha.'); return; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        statusEl.style.color = '#00c97a';
+        statusEl.textContent = '✅ E-mail de recuperação enviado! Verifique sua caixa de entrada.';
+        statusEl.classList.add('visible');
+        setTimeout(() => {
+          statusEl.style.color = '';
+          statusEl.classList.remove('visible');
+        }, 5000);
+      } catch (e) {
+        showError(mapError(e));
+      }
+    });
+
+    // Enter no input
+    [el('email'), el('password')].forEach(input => {
+      input?.addEventListener('keyup', e => {
+        if (e.key === 'Enter') el('signin').click();
+      });
+    });
+
+    // Já autenticado
+    onAuthStateChanged(auth, user => {
+      if (user) {
+        showWelcome(user.displayName || user.email.split('@')[0]);
+      }
+    });
+
+    function mapError(e) {
+      const code = (e && e.code) || '';
+      const map = {
+        'auth/email-already-in-use': 'Este e-mail já está em uso. Tente entrar.',
+        'auth/invalid-email': 'E-mail inválido. Verifique o formato.',
+        'auth/invalid-credential': 'E-mail ou senha incorretos.',
+        'auth/missing-password': 'Digite sua senha.',
+        'auth/weak-password': 'Senha fraca — use no mínimo 6 caracteres.',
+        'auth/user-not-found': 'Usuário não encontrado. Crie uma conta!',
+        'auth/wrong-password': 'Senha incorreta. Tente novamente.',
+        'auth/popup-closed-by-user': 'A janela do Google foi fechada. Tente novamente.',
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.',
+        'auth/network-request-failed': 'Sem conexão. Verifique sua internet.',
+      };
+      return map[code] || 'Ops! Algo deu errado. Tente novamente.';
+    }
+  </script>
+</body>
+</html>
